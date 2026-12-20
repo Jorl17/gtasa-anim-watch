@@ -2,10 +2,13 @@
  * cause of crashes in the animation update.
  *
  * Animations come in blocks, one per .ifp file. CAnimManager::LoadAnimFile reads a file into its block, and
- * CAnimManager::RemoveAnimBlock frees the animations of a block. When a block is freed while a ped, a vehicle or an
- * object still plays one of its animations, the next animation update reads freed memory and the game crashes in
- * RpAnimBlendClumpUpdateAnimations. So before each unload we look through every ped, vehicle and object for an
- * animation from that block, and log each one we find, with its model.
+ * CAnimManager::RemoveAnimBlock frees the animations of a block. When a block is freed while a ped or a vehicle still
+ * plays one of its animations, the next animation update reads freed memory and the game crashes in
+ * RpAnimBlendClumpUpdateAnimations. So before each unload we look through every ped and vehicle for an animation from
+ * that block, and log each one we find, with its model.
+ *
+ * A slot of a pool can be marked as used while its entity is being created or deleted, with pointers that are not
+ * valid yet. We check every pointer we follow with IsBadReadPtr before reading through it.
  *
  * The log is AppRecipes.AnimWatch.log, next to the .asi. We only read game data and change no behaviour. */
 
@@ -51,7 +54,6 @@ typedef struct {
 static const EntityPool kPools[] = {
     {0xB74490, 0x7C4, "ped"},
     {0xB74494, 0xA18, "vehicle"},
-    {0xB7449C, 0x17C, "object"},
 };
 
 static const unsigned char kLoadAnimFileStart[6] = {0x55, 0x8B, 0xEC, 0x83, 0xE4, 0xF8};
@@ -83,6 +85,8 @@ static int block_count(void) {
     return n > MAX_BLOCKS ? MAX_BLOCKS : (int)n;
 }
 
+static int readable(const void *p, size_t size) { return p && !IsBadReadPtr(p, size); }
+
 /* Log every entity that plays an animation of `block` at this moment. */
 static void report_users(const AnimBlock *block) {
     const uint8_t *first = (const uint8_t *)ANIMATIONS + block->first_animation * HIERARCHY_SIZE;
@@ -95,9 +99,10 @@ static void report_users(const AnimBlock *block) {
             if (pool->flags[i] & 0x80) continue;
             uint8_t *entity = pool->objects + i * kPools[p].entity_size;
             uint8_t *rw = *(uint8_t **)(entity + 0x18); /* CEntity::m_pRwObject */
-            if (!rw || rw[0] != 2) continue;            /* rpCLUMP */
+            if (!readable(rw, 0x40) || rw[0] != 2) continue; /* rpCLUMP, with its plugin data */
             uint8_t *assoc = g_first_association(rw);
             for (int guard = 0; assoc && guard < 64; guard++) {
+                if (!readable(assoc, 0x18)) break;
                 const uint8_t *hierarchy = *(const uint8_t **)(assoc + 0x14); /* m_BlendHier */
                 if (hierarchy >= first && hierarchy < end) {
                     log_line("  STILL IN USE: %s%s %d (model %d) plays animation %d of this block (hash 0x%08X).",
