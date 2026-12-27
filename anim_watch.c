@@ -13,7 +13,7 @@
  * The log is AppRecipes.AnimWatch.log, next to the .asi. We only read game data and change no behaviour. */
 
 #include <windows.h>
-#include "../plugin-log/plugin_log.h"
+#include "plugin_log.h"
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
