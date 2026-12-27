@@ -13,6 +13,7 @@
  * The log is AppRecipes.AnimWatch.log, next to the .asi. We only read game data and change no behaviour. */
 
 #include <windows.h>
+#include "../plugin-log/plugin_log.h"
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -65,17 +66,10 @@ static void *(*const g_first_association)(void *clump) = (void *(*)(void *))CLUM
 static char g_log[MAX_PATH];
 
 static void log_line(const char *format, ...) {
-    FILE *f = fopen(g_log, "a");
-    if (!f) return;
-    SYSTEMTIME t;
-    GetLocalTime(&t);
-    fprintf(f, "%02d:%02d:%02d.%03d ", t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
     va_list args;
     va_start(args, format);
-    vfprintf(f, format, args);
+    plugin_log_v(g_log, format, args);
     va_end(args);
-    fputc('\n', f);
-    fclose(f);
 }
 
 static AnimBlock *blocks(void) { return (AnimBlock *)ANIM_BLOCKS; }
