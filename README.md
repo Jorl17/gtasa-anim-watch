@@ -1,6 +1,6 @@
 # Anim Watch
 
-Writes a log of the animation files that are loaded and unloaded while you play. It is a tool for modders who look for the cause of a crash in the animations. It changes nothing in the game.
+Writes a log of the animation files that are loaded and unloaded while you play. It is a tool for modders who look for the cause of a crash in the animations. Nothing in the game changes.
 
 This is one part of [my custom GTA San Andreas mod set](https://github.com/Jorl17/gtasa-mods), the way in which I play the game.
 
@@ -15,7 +15,7 @@ This is one part of [my custom GTA San Andreas mod set](https://github.com/Jorl1
 1. Install everything under "What you need".
 2. Download this repository and build the add-on, see [Build and tests](#build-and-tests). You get the file `AppRecipes.AnimWatch.asi`.
 3. Close the game. Make a new folder in `modloader`, for example `modloader/Anim Watch`, and copy `AppRecipes.AnimWatch.asi` into it.
-4. Start the game. Then open `AppRecipes.AnimWatch.log`, which is in the same folder. It has two lines that start with `Watching` when the add-on works.
+4. Start the game. Then open `AppRecipes.AnimWatch.log`, which is in the same folder. There are two lines that start with `Watching` when the add-on works.
 
 To remove the add-on, delete that folder.
 
@@ -25,7 +25,7 @@ I normally install my whole game with [App Recipes](https://github.com/Jorl17/ap
 
 **The problem.** Animations come in blocks, one for each `.ifp` file. When a block is unloaded while a person or a vehicle still plays one of its animations, the next animation update reads freed memory, and the game crashes in `RpAnimBlendClumpUpdateAnimations`. The place of the crash does not show which file was unloaded.
 
-**What we do.** We write a line to the log for each block that is loaded or unloaded. Before a block is unloaded, we look at every person and vehicle for an animation from that block. Each one that we find gets a line that starts with `STILL IN USE`, with its model and the number of the animation.
+**What we do.** We write a line to the log for each block that is loaded or unloaded. Before a block is unloaded, we look at every person and vehicle for an animation from that block. For each one that we find, there is a line that starts with `STILL IN USE`, with its model and the number of the animation.
 
 While something is being created or deleted, its entry in the lists of the game can contain pointers that are not valid yet. We check each pointer with `IsBadReadPtr` before we read through it.
 
